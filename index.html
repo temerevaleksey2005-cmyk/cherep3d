@@ -3,88 +3,115 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D-модель черепа</title>
+  <title>3D-модель черепа — металлический эффект</title>
 
+  <!-- 1. ES-module-shims -->
+  <script async src="https://ga.jspm.io/npm:es-module-shims@1.7.1/dist/es-module-shims.js"></script>
+
+  <!-- 2. Import map для Three.js -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@^0.183.0/build/three.module.min.js"
+      }
+    }
+  </script>
+
+  <!-- 3. Модульный model-viewer -->
   <script type="module"
-    src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js">
+    src="https://cdn.jsdelivr.net/npm/@google/model-viewer/dist/model-viewer-module.min.js">
+  </script>
+
+  <!-- 4. Аддон model-viewer-effects -->
+  <script type="module"
+    src="https://cdn.jsdelivr.net/npm/@google/model-viewer-effects/dist/model-viewer-effects.min.js">
   </script>
 
   <style>
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      padding: 40px 20px;
-      background: #DDF6EA; /* светлый мятный фон, в тон черепу */
-      color: #1E3A2F;
+      margin: 0; padding: 40px 20px; background: #DDF6EA; color: #1E3A2F;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      display: flex; flex-direction: column; align-items: center;
     }
-
-    header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-
-    h1 {
-      margin: 0 0 8px;
-      font-size: 24px;
-      font-weight: 600;
-    }
-
-    header p {
-      margin: 0;
-      font-size: 14px;
-      color: #3A6B56;
-    }
-
-    main {
-      width: 100%;
-      max-width: 640px;
-    }
-
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; }
+    header p { margin: 0; font-size: 14px; color: #3A6B56; }
+    main { width: 100%; max-width: 640px; }
     model-viewer {
-      width: 100%;
-      height: 65vh;
-      min-height: 350px;
-      background: #C9F2DF; /* фон карточки — чуть насыщеннее фона страницы */
-      border-radius: 16px;
-      --poster-color: #C9F2DF;
+      width: 100%; height: 65vh; min-height: 350px;
+      background: #C9F2DF; border-radius: 16px; --poster-color: #C9F2DF;
     }
-
-    .hint {
-      text-align: center;
-      font-size: 14px;
-      padding: 12px;
-      color: #3A6B56;
-    }
+    .hint { text-align: center; font-size: 14px; padding: 12px; color: #3A6B56; }
   </style>
 </head>
 
 <body>
   <header>
     <h1>3D-модель черепа</h1>
-    <p>Интерактивная веб-презентация</p>
+    <p>Металлическая поверхность + постобработка (Bloom и Color Grade)</p>
   </header>
 
   <main>
     <model-viewer
-      src="cherep.glb"
+      id="viewer"
+      src="cherepanima.glb"
+      ios-src="cherep.usdz"
       alt="Трёхмерная модель черепа"
       camera-controls
       touch-action="pan-y"
-      auto-rotate
+      autoplay
+      loop
       shadow-intensity="1"
-      exposure="1"
+      exposure="1.2"
       ar
       ar-modes="webxr scene-viewer quick-look">
+
+      <!-- Композитор эффектов: делаем блики и контраст заметно сильнее -->
+      <effect-composer render-mode="quality">
+        <!-- Явно выраженное свечение вокруг ярких участков -->
+        <bloom-effect strength="2.2" radius="0.9" threshold="0.4"></bloom-effect>
+
+        <!-- Повышаем контраст и насыщенность, чтобы металл «заиграл» -->
+        <color-grade-effect
+          tonemapping="aces_filmic"
+          contrast="0.45"
+          saturation="0.35"
+          brightness="0.05">
+        </color-grade-effect>
+      </effect-composer>
+
     </model-viewer>
 
     <p class="hint">
-      Вращайте модель мышью или жестами.
+      Модель автоматически вращается и кивает. Вращайте её мышью или жестами.
     </p>
   </main>
+
+  <script>
+    const viewer = document.getElementById('viewer');
+
+    viewer.addEventListener('load', () => {
+      // 1. Делаем материал металлическим
+      if (viewer.model && viewer.model.materials.length > 0) {
+        const material = viewer.model.materials[0];
+
+        // Полностью металлический фактор и низкая шероховатость
+        material.pbrMetallicRoughness.setMetallicFactor(1.0);
+        material.pbrMetallicRoughness.setRoughnessFactor(0.2);
+
+        // (Опционально) можно слегка затемнить базовый цвет,
+        // чтобы металл выглядел более «тяжёлым»
+        // material.pbrMetallicRoughness.setBaseColorFactor([0.8, 0.8, 0.85, 1]);
+      }
+
+      // 2. Запускаем анимацию
+      viewer.loop = true;
+      if (viewer.availableAnimations.length > 0 && !viewer.animationName) {
+        viewer.animationName = viewer.availableAnimations[0];
+      }
+      viewer.play();
+    });
+  </script>
 </body>
 </html>
